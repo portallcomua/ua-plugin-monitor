@@ -2,6 +2,7 @@
 <?php
 /**
  * Plugin Name: UA Plugin Monitor
+ * Update URI: https://github.com/portallcomua/ua-plugin-monitor
  * Description: Central monitoring of your WordPress plugins across multiple websites.
  * Version: 1.0.0
  * Author: UA Tools
@@ -671,3 +672,5 @@ register_deactivation_hook(__FILE__, [
 ]);
 
 new UA_Plugin_Monitor();
+require_once __DIR__ . '/ua-repo-updater.php';
+new UA_Repo_Updater( __FILE__, 'portallcomua/ua-plugin-monitor', 'ua-plugin-monitor', '1.0.0', 'ua-plugin-monitor.zip', 'UA Plugin Monitor' );
