@@ -1,0 +1,44 @@
+name: Build and publish UA Plugin Monitor
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '7.4'
+      - name: Validate PHP and read version
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          find . -path './.git' -prune -o -path './.github' -prune -o -name '*.php' -type f -print0 | xargs -0 -r -n1 php -l
+          VERSION=$(php -r '$s=file_get_contents("ua-plugin-monitor2.php"); preg_match("/Version:\\s*([0-9.]+)/", $s, $m); echo $m[1] ?? "";')
+          test -n "$VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Build installable ZIP
+        run: |
+          set -euo pipefail
+          mkdir -p package/ua-plugin-monitor
+          rsync -a ./ package/ua-plugin-monitor/ --exclude='.git' --exclude='.github' --exclude='package' --exclude='README.md'
+          (cd package && zip -qr ../ua-plugin-monitor.zip ua-plugin-monitor)
+          unzip -t ua-plugin-monitor.zip
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.meta.outputs.version }}
+          target_commitish: main
+          name: UA Plugin Monitor v${{ steps.meta.outputs.version }}
+          overwrite_files: true
+          make_latest: true
+          generate_release_notes: true
+          files: ua-plugin-monitor.zip
